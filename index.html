@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full bg-slate-50">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TrackOrder Pro - Suivi des Commandes Clients</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              500: '#0284c7',
+              600: '#0369a1',
+              700: '#075985',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="h-full font-sans text-slate-800 antialiased flex flex-col">
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-slate-900 tracking-tight leading-none">TrackOrder <span class="text-brand-600 font-extrabold">Pro</span></h1>
+          <p class="text-xs text-slate-500 mt-0.5">Suivi & Gestion des Commandes</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="btn-export-csv" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:border-slate-300 transition-colors shadow-xs">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span class="hidden sm:inline">Exporter CSV</span>
+        </button>
+
+        <button id="btn-open-modal" class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-brand-600 rounded-lg hover:bg-brand-700 active:scale-98 transition shadow-sm shadow-brand-600/30">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Nouvelle Commande</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    
+    <!-- Summary KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+      <!-- Total Orders -->
+      <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div class="flex items-center justify-between text-slate-500 mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Commandes</span>
+          <div class="p-2 bg-slate-100 rounded-lg text-slate-600">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+          </div>
+        </div>
+        <div class="flex items-baseline justify-between">
+          <span id="kpi-total-count" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0</span>
+          <span id="kpi-total-revenue" class="text-xs sm:text-sm font-semibold text-slate-600">0,00 €</span>
+        </div>
+      </div>
+
+      <!-- En Attente -->
+      <div class="bg-white rounded-xl p-4 sm:p-5 border border-amber-200/60 shadow-xs bg-gradient-to-br from-amber-50/40 to-transparent flex flex-col justify-between">
+        <div class="flex items-center justify-between text-amber-700 mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider">En Attente</span>
+          <div class="p-2 bg-amber-100/80 text-amber-700 rounded-lg">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          </div>
+        </div>
+        <div class="flex items-baseline justify-between">
+          <span id="kpi-pending-count" class="text-2xl sm:text-3xl font-extrabold text-amber-800">0</span>
+          <span id="kpi-pending-amount" class="text-xs sm:text-sm font-medium text-amber-700/80">0,00 €</span>
+        </div>
+      </div>
+
+      <!-- En Préparation / Expédié -->
+      <div class="bg-white rounded-xl p-4 sm:p-5 border border-indigo-200/60 shadow-xs bg-gradient-to-br from-indigo-50/40 to-transparent flex flex-col justify-between">
+        <div class="flex items-center justify-between text-indigo-700 mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider">Expédié</span>
+          <div class="p-2 bg-indigo-100/80 text-indigo-700 rounded-lg">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" /></svg>
+          </div>
+        </div>
+        <div class="flex items-baseline justify-between">
+          <span id="kpi-shipped-count" class="text-2xl sm:text-3xl font-extrabold text-indigo-800">0</span>
+          <span id="kpi-shipped-amount" class="text-xs sm:text-sm font-medium text-indigo-700/80">0,00 €</span>
+        </div>
+      </div>
+
+      <!-- Livré -->
+      <div class="bg-white rounded-xl p-4 sm:p-5 border border-emerald-200/60 shadow-xs bg-gradient-to-br from-emerald-50/40 to-transparent flex flex-col justify-between">
+        <div class="flex items-center justify-between text-emerald-700 mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider">Livré</span>
+          <div class="p-2 bg-emerald-100/80 text-emerald-700 rounded-lg">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+          </div>
+        </div>
+        <div class="flex items-baseline justify-between">
+          <span id="kpi-delivered-count" class="text-2xl sm:text-3xl font-extrabold text-emerald-800">0</span>
+          <span id="kpi-delivered-amount" class="text-xs sm:text-sm font-medium text-emerald-700/80">0,00 €</span>
+        </div>
+      </div>
+
+      <!-- Annulé -->
+      <div class="col-span-2 lg:col-span-1 bg-white rounded-xl p-4 sm:p-5 border border-rose-200/60 shadow-xs bg-gradient-to-br from-rose-50/40 to-transparent flex flex-col justify-between">
+        <div class="flex items-center justify-between text-rose-700 mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider">Annulé</span>
+          <div class="p-2 bg-rose-100/80 text-rose-700 rounded-lg">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+          </div>
+        </div>
+        <div class="flex items-baseline justify-between">
+          <span id="kpi-cancelled-count" class="text-2xl sm:text-3xl font-extrabold text-rose-800">0</span>
+          <span id="kpi-cancelled-rate" class="text-xs sm:text-sm font-medium text-rose-700/80">0%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter & Search Toolbar -->
+    <section class="bg-white rounded-xl p-4 border border-slate-200 shadow-xs space-y-4">
+      <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+        <!-- Search Input -->
+        <div class="relative flex-1 min-w-[260px]">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <input
+            type="text"
+            id="search-input"
+            placeholder="Rechercher par nom de client, email ou n° commande..."
+            class="w-full pl-10 pr-9 py-2 text-sm bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all placeholder:text-slate-400"
+          >
+          <button id="btn-clear-search" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <!-- Sort Dropdown -->
+        <div class="flex items-center gap-2">
+          <label for="sort-select" class="text-xs font-medium text-slate-500 whitespace-nowrap">Trier par :</label>
+          <select id="sort-select" class="text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 cursor-pointer">
+            <option value="date-desc">Date : Plus récente</option>
+            <option value="date-asc">Date : Plus ancienne</option>
+            <option value="amount-desc">Montant : Décroissant</option>
+            <option value="amount-asc">Montant : Croissant</option>
+            <option value="name-asc">Client : A - Z</option>
+          </select>
+          
+          <button id="btn-reset-data" title="Réinitialiser avec les données d'exemple" class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Status Tabs -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 text-sm border-t border-slate-100 pt-3 no-scrollbar">
+        <button data-status="all" class="status-tab-btn active px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">
+          Tous <span id="tab-badge-all" class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-slate-200 text-slate-700">0</span>
+        </button>
+        <button data-status="en_attente" class="status-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap transition-all">
+          En attente <span id="tab-badge-en_attente" class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-amber-100 text-amber-800">0</span>
+        </button>
+        <button data-status="expedie" class="status-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap transition-all">
+          Expédié <span id="tab-badge-expedie" class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-indigo-100 text-indigo-800">0</span>
+        </button>
+        <button data-status="livre" class="status-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap transition-all">
+          Livré <span id="tab-badge-livre" class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-800">0</span>
+        </button>
+        <button data-status="annule" class="status-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap transition-all">
+          Annulé <span id="tab-badge-annule" class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-rose-100 text-rose-800">0</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Orders Table Section -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] uppercase font-bold tracking-wider text-slate-500">
+              <th class="py-3.5 px-4 sm:px-6">N° Commande</th>
+              <th class="py-3.5 px-4 sm:px-6">Client</th>
+              <th class="py-3.5 px-4">Date</th>
+              <th class="py-3.5 px-4">Articles / Détails</th>
+              <th class="py-3.5 px-4 text-right">Montant TTC</th>
+              <th class="py-3.5 px-4 text-center">Statut</th>
+              <th class="py-3.5 px-4 sm:px-6 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="orders-table-body" class="divide-y divide-slate-100">
+            <!-- Dynamic Rows -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden py-16 px-4 text-center">
+        <div class="w-16 h-16 mx-auto mb-4 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+          </svg>
+        </div>
+        <h3 class="text-base font-semibold text-slate-800">Aucune commande trouvée</h3>
+        <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Aucun résultat ne correspond à votre recherche ou filtre actuel. Réinitialisez les filtres ou créez une nouvelle commande.</p>
+        <button id="btn-empty-reset" class="mt-4 px-4 py-2 text-xs font-semibold text-brand-600 bg-brand-50 hover:bg-brand-100 rounded-lg transition-colors">
+          Effacer les filtres
+        </button>
+      </div>
+
+      <!-- Table Footer / Count -->
+      <div class="px-4 sm:px-6 py-3 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-xs text-slate-500">
+        <span id="display-count-info">Affichage de 0 commande(s)</span>
+        <span class="text-[11px] text-slate-400">Changement de statut rapide en 1 clic</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Créer / Éditer Commande -->
+  <div id="order-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs hidden opacity-0 transition-opacity duration-200">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden transform scale-95 transition-transform duration-200 max-h-[90vh] flex flex-col">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <div>
+          <h2 id="modal-title" class="text-lg font-bold text-slate-900">Nouvelle Commande</h2>
+          <p class="text-xs text-slate-500">Renseignez les détails du client et de l'achat</p>
+        </div>
+        <button id="btn-close-modal" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <!-- Modal Form -->
+      <form id="order-form" class="p-6 overflow-y-auto space-y-4 flex-1 text-sm">
+        <input type="hidden" id="form-order-id">
+
+        <!-- Reference & Status -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Référence <span class="text-rose-500">*</span></label>
+            <input type="text" id="form-ref" required placeholder="ex: CMD-2024-042" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 focus:bg-white outline-hidden font-mono uppercase">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Statut <span class="text-rose-500">*</span></label>
+            <select id="form-status" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 focus:bg-white outline-hidden cursor-pointer">
+              <option value="en_attente">🕒 En attente</option>
+              <option value="expedie">🚚 Expédié</option>
+              <option value="livre">✅ Livré</option>
+              <option value="annule">❌ Annulé</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Client Name & Email -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nom complet du client <span class="text-rose-500">*</span></label>
+            <input type="text" id="form-customer-name" required placeholder="ex: Sophie Martin" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 focus:bg-white outline-hidden">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Email client</label>
+            <input type="email" id="form-customer-email" placeholder="sophie.martin@example.fr" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 focus:bg-white outline-hidden">
+          </div>
+        </div>
+
+        <!-- Montant & Date -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Montant TTC (€) <span class="text-rose-500">*</span></label>
+            <div class="relative">
+              <input type="number" step="0.01" min="0" id="form-amount" required placeholder="129.90" class="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 focus:bg-white outline-hidden">
+              <span class="absolute right-3 top-2 text-xs font-medium text-slate-400">€</span>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Date de commande <span class="text-rose-500">*</span></label>
+            <input type="date" id="form-date" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 focus:bg-white outline-hidden">
+          </div>
+        </div>
+
+        <!-- Description des articles -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Détail des articles / Description <span class="text-rose-500">*</span></label>
+          <input type="text" id="form-items" required placeholder="ex: Casque Bluetooth ANC (x1), Housse protection" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 focus:bg-white outline-hidden">
+        </div>
+
+        <!-- Notes internes -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Notes internes ou adresse de livraison</label>
+          <textarea id="form-notes" rows="2" placeholder="ex: Code portail 45B2, livrer avant 18h..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 focus:bg-white outline-hidden resize-none"></textarea>
+        </div>
+
+        <!-- Modal Actions -->
+        <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <button type="button" id="btn-cancel-modal" class="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors">
+            Annuler
+          </button>
+          <button type="submit" class="px-4 py-2 text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-lg transition-colors shadow-sm">
+            Enregistrer la commande
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal for Deletion -->
+  <div id="delete-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs hidden opacity-0 transition-opacity duration-200">
+    <div class="bg-white rounded-xl shadow-xl p-5 max-w-sm w-full transform scale-95 transition-transform duration-200 text-center">
+      <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-full mx-auto flex items-center justify-center mb-3">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+      </div>
+      <h3 class="text-base font-bold text-slate-900 mb-1">Supprimer cette commande ?</h3>
+      <p class="text-xs text-slate-500 mb-4">Cette action est irréversible. La commande <span id="delete-order-ref" class="font-mono font-bold text-slate-700"></span> sera définitivement effacée.</p>
+      <div class="flex justify-center gap-2">
+        <button id="btn-cancel-delete" class="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">Annuler</button>
+        <button id="btn-confirm-delete" class="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors">Supprimer</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
